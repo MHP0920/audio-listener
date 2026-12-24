@@ -11,18 +11,32 @@ Set-Location $Root
 $Build = Join-Path $Root "packaging\build"
 New-Item -ItemType Directory -Force -Path $Build | Out-Null
 
-py -3 -m pip install --upgrade pip
-py -3 -m pip install -r requirements.txt pyinstaller
+# "py -3" picks the newest Python installed, which may have no wheels for the
+# dependencies yet. Use the "python" on PATH, the launcher only without one.
+$HasPython = $false
+if (Get-Command python -ErrorAction SilentlyContinue) {
+    try { & python -c "import sys" *> $null; $HasPython = ($LASTEXITCODE -eq 0) } catch { }
+}
+function Invoke-Python { if ($HasPython) { & python @args } else { & py -3 @args } }
+# PowerShell does not stop on a failing native command: check every one.
+function Assert-LastExit($What) { if ($LASTEXITCODE -ne 0) { throw "$What failed with exit code $LASTEXITCODE" } }
+
+Invoke-Python -c "import sys; print('Building with Python', sys.version)"
+Invoke-Python -m pip install --upgrade pip
+Invoke-Python -m pip install -r requirements.txt pyinstaller
+Assert-LastExit "pip install"
 
 if ($WithModels) {
     $ModelDir = Join-Path $Build "models"
     New-Item -ItemType Directory -Force -Path $ModelDir | Out-Null
     $env:AUDIO_WHISPER_MODELS = $ModelDir
-    py -3 -m audio_whisper.models install $Model
+    Invoke-Python -m audio_whisper.models install $Model
+    Assert-LastExit "model install"
 }
 
 Push-Location (Join-Path $PSScriptRoot "")
-pyinstaller --noconfirm --clean --distpath (Join-Path $Build "pyinstaller\dist") --workpath (Join-Path $Build "pyinstaller\work") audio-whisper.spec
+Invoke-Python -m PyInstaller --noconfirm --clean --distpath (Join-Path $Build "pyinstaller\dist") --workpath (Join-Path $Build "pyinstaller\work") audio-whisper.spec
+Assert-LastExit "pyinstaller"
 Pop-Location
 
 if ($WithModels) {

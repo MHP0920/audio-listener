@@ -19,9 +19,18 @@ if ($OneFile) { $env:AUDIO_WHISPER_ONEFILE = "1" } else { $env:AUDIO_WHISPER_ONE
 # PowerShell 5 does not stop on a failing native command: check every one.
 function Assert-LastExit($What) { if ($LASTEXITCODE -ne 0) { throw "$What failed with exit code $LASTEXITCODE" } }
 Set-Location $Root
-py -3 -m venv (Join-Path $BuildDir "venv")
+# "py -3" picks the newest Python installed, which may have no wheels for the
+# dependencies yet (CI runners ship 3.15 next to the one setup-python selects).
+# Use the "python" on PATH, and the launcher only when there is no working one.
+$HasPython = $false
+if (Get-Command python -ErrorAction SilentlyContinue) {
+    try { & python -c "import sys" *> $null; $HasPython = ($LASTEXITCODE -eq 0) } catch { }
+}
+if ($HasPython) { & python -m venv (Join-Path $BuildDir "venv") }
+else { & py -3 -m venv (Join-Path $BuildDir "venv") }
 Assert-LastExit "venv creation"
 $Python = Join-Path $BuildDir "venv\Scripts\python.exe"
+& $Python -c "import sys; print('Building with Python', sys.version)"
 & $Python -m pip install --upgrade pip
 if ($UseGpu) {
     & $Python -m pip install -r requirements.txt pyinstaller -r requirements-gpu.txt
