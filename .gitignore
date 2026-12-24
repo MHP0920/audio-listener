@@ -1,0 +1,14 @@
+
+.venv/
+venv/
+__pycache__/
+/build/
+/dist/
+/models/
+.env
+*.sqlite3
+packaging/build/
+*.egg-info/
+.pytest_cache/
+*.log
+*.zip

@@ -1,0 +1,145 @@
+{
+  "mission": "mission_f",
+  "base_lkg": "dc3de0e02be6017c68be194beb7f130cfcf2390b",
+  "facts": [
+    {
+      "id": "F1",
+      "question": "Are eval assets regenerable from available raw speech/TTS/codec tools, and were Mission E datasets/caches uncommitted?",
+      "verdict": "held",
+      "status": "held",
+      "commands": [
+        "test -f /opt/mission_e_cache/vivos/{train,test}/prompts.txt; ls /srv/agentos/jobs/job_567a73d2468d-scratch/piper; which ffmpeg espeak-ng; python existence check"
+      ],
+      "command": "test -f /opt/mission_e_cache/vivos/{train,test}/prompts.txt; ls /srv/agentos/jobs/job_567a73d2468d-scratch/piper; which ffmpeg espeak-ng; python existence check",
+      "output": "vivos_exists True True; piper_dir_exists True; ffmpeg /usr/bin/ffmpeg; espeak-ng /usr/bin/espeak-ng; prev_scratch_dataset_exists True; cached vivos waves: train 1500 (SPK01,02,03,04,07,08), test 80 (DEV01,DEV02)",
+      "justification": "Recorded checks confirm the raw VIVOS cache, piper directory, ffmpeg and espeak-ng are present and the prior Mission E scratch dataset/venv/models exist; REPORT_v6 says Mission E datasets/caches were not committed, so assets are regenerable.",
+      "consumed_by": [
+        "REPORT.md::3. FACTS TO VERIFY (JOB 0 outcomes)",
+        "README.md::Commands"
+      ],
+      "evidence_path": "docs/REPORT_v6.md:24-25; $AGENTOS_SCRATCH/job0_session3/facts_summary.txt"
+    },
+    {
+      "id": "F2",
+      "question": "Do repeated cold tiny baseline runs give identical decisions/metrics?",
+      "verdict": "held",
+      "status": "held",
+      "commands": [
+        "python summary over f2_run1.json and f2_run2.json"
+      ],
+      "command": "python summary over f2_run1.json and f2_run2.json",
+      "output": "run1 sha256 3854cbc509fc2179057dd31e14301f28f8fba071e6ee0259cbe16cce32e4e2ca clips=68 expected=36 tp=2 fp=0 recall=0.055556 precision=1.0 fp_per_hour=0.0 mean_clip_s=0.7096 total_wall_s=49.277; run2 sha256 7a34faa22b27b1474fc7895639250ef2edaaa88157469711a9cfb1a6fae0e547 same metrics mean_clip_s=0.704 total_wall_s=48.9; transcripts_equal=False rows_equal=True summary_equal=True",
+      "justification": "Two independent cold tiny baseline runs have identical detection rows and identical summary metrics; only transcript bytes and timing differ, so metric determinism held.",
+      "consumed_by": [
+        "REPORT.md::3. FACTS TO VERIFY (JOB 0 outcomes)",
+        "README.md::Metrics and target rule"
+      ],
+      "evidence_path": "$AGENTOS_SCRATCH/job0_session3/facts_summary.txt"
+    },
+    {
+      "id": "F3",
+      "question": "Does the live transcriber path pass hotwords/initial_prompt?",
+      "verdict": "held",
+      "status": "held_mixed",
+      "commands": [
+        "grep -nE 'hotwords|initial_prompt|use_hotwords|prompt' audio_whisper/engines.py audio_whisper/gui.py audio_whisper/transcriber.py audio_whisper/capture_pipeline.py"
+      ],
+      "command": "grep -nE 'hotwords|initial_prompt|use_hotwords|prompt' audio_whisper/engines.py audio_whisper/gui.py audio_whisper/transcriber.py audio_whisper/capture_pipeline.py",
+      "output": "Live GUI LocalEngine path (gui.py:88,2749; gui.py:2099-2122; capture_pipeline.py:78-100; engines.py:1982-1983,2007-2009,2058-2060,2079-2081) supports/forwards hotwords and initial_prompt; factory never injects implicit keyword initial_prompt (engines.py:2194-2195). Legacy transcriber.py:231-236 passes only language, vad_filter, beam_size and has no hotwords/initial_prompt.",
+      "justification": "The live GUI LocalEngine path supports and forwards hotwords/initial_prompt as cited; the legacy transcriber.py does not, so the fact held on a mixed path and Mission F configures keyword bias explicitly in eval.",
+      "consumed_by": [
+        "REPORT.md::3. FACTS TO VERIFY (JOB 0 outcomes)",
+        "REPORT.md::2. Directions and trade-offs"
+      ],
+      "evidence_path": "audio_whisper/engines.py:1982-2081,2194-2195; audio_whisper/gui.py:2099-2122; audio_whisper/capture_pipeline.py:78-100; audio_whisper/transcriber.py:231-236"
+    },
+    {
+      "id": "F4",
+      "question": "What are model cost/memory/licences for tiny/small/medium/turbo?",
+      "verdict": "held",
+      "status": "held",
+      "commands": [
+        "python summary over f4_bench_tiny/small/medium/turbo.json and f4_models.json"
+      ],
+      "command": "python summary over f4_bench_tiny/small/medium/turbo.json and f4_models.json",
+      "output": "tiny rtf_30s=0.1104 peak_rss=507.61MB; small rtf=0.3734 peak=1225.25MB; medium rtf=0.9134 peak=2597.64MB; turbo rtf=0.7562 peak=2566.34MB; repos Systran tiny/small/medium, deepdml large-v3-turbo-ct2; Whisper CT2 repos MIT, PhoWhisper bsd-3-clause but unvetted community CT2 conversions not cached",
+      "justification": "All four cached CT2 models loaded and were benchmarked on CPU int8; Whisper CT2 repos are MIT and PhoWhisper community CT2 conversions were not cached, so the cost/memory/licence survey held.",
+      "consumed_by": [
+        "REPORT.md::1. Evidence-cited bottleneck analysis",
+        "REPORT.md::2. Directions and trade-offs"
+      ],
+      "evidence_path": "$AGENTOS_SCRATCH/job0_session3/facts_summary.txt"
+    },
+    {
+      "id": "F5",
+      "question": "Does a larger ASR model raise recall on the dev subset?",
+      "verdict": "held",
+      "status": "held",
+      "commands": [
+        "python summary over f5_tiny_baseline.json, f5_small_baseline.json, f5_turbo_baseline.json"
+      ],
+      "command": "python summary over f5_tiny_baseline.json, f5_small_baseline.json, f5_turbo_baseline.json",
+      "output": "tiny 6/32 recall=0.1875 fp=0 (Cao Minh 2/8, Thảo Vy 0/6, cô gái 4/18); small 10/32 recall=0.3125 fp=0 (4/8,0/6,6/18); turbo 14/32 recall=0.4375 fp=0 (4/8,0/6,10/18)",
+      "justification": "Dev-subset baseline recall increased monotonically tiny 6/32 < small 10/32 < turbo 14/32 with 0 FP for every model, so the stronger-ASR direction held and was not overturned.",
+      "consumed_by": [
+        "REPORT.md::1. Evidence-cited bottleneck analysis",
+        "REPORT.md::2. Directions and trade-offs",
+        "REPORT.md::3. FACTS TO VERIFY (JOB 0 outcomes)"
+      ],
+      "evidence_path": "$AGENTOS_SCRATCH/job0_session3/facts_summary.txt"
+    },
+    {
+      "id": "F6",
+      "question": "What are the hotwords and initial_prompt ON/OFF effects on dev recall/precision and keyword-free FP/hour?",
+      "verdict": "held",
+      "status": "measured_hotwords_and_prompt_harm_fp",
+      "commands": [
+        "python3 $AGENTOS_SCRATCH/job0_session3/run_f6.py (hotwords baseline) and $AGENTOS_SCRATCH/job0_session3/run_f6_variants.py initprompt|both (faster-whisper tiny CPU int8; 120 stratified dev positives [every 3rd sorted id = 40/target] + all 90 dev keyword-free negatives = 90x20s = 0.5 h = 30 min; Mission E decode settings; threshold 0.80)"
+      ],
+      "command": "python3 $AGENTOS_SCRATCH/job0_session3/run_f6.py (hotwords baseline) and $AGENTOS_SCRATCH/job0_session3/run_f6_variants.py initprompt|both (faster-whisper tiny CPU int8; 120 stratified dev positives [every 3rd sorted id = 40/target] + all 90 dev keyword-free negatives = 90x20s = 0.5 h = 30 min; Mission E decode settings; threshold 0.80)",
+      "output": "baseline tiny: tp=6/120 fp=0 precision=1.0 recall=0.05 F1=0.095238 fp_keyword_free=0 FP/hour=0.0 (0.5 h). hotwords ON ('Cao Minh, Thảo Vy, cô gái', initial_prompt=''): tp=23 fp=66 precision=0.258427 recall=0.191667 F1=0.220096 fp_keyword_free=32/0.5h -> 64.0 FP/h CI[39.95,90.0]; per-class Cao Minh 2/40 fp0, Thảo Vy 9/40 fp32, cô gái 12/40 fp34. initial_prompt ON (initial_prompt='Các từ khóa cần chú ý: Cao Minh, Thảo Vy, cô gái.', hotwords=''): tp=31 fp=63 precision=0.329787 recall=0.258333 F1=0.28972 fp_keyword_free=35 -> 70.0 FP/h CI[44.0,102.0]; per-class Cao Minh 4/40 fp6, Thảo Vy 10/40 fp26, cô gái 17/40 fp31. both ON: tp=62 fp=189 precision=0.247012 recall=0.516667 F1=0.334232 fp_keyword_free=85 -> 170.0 FP/h CI[127.95,218.0]; per-class Cao Minh 2/40 fp18, Thảo Vy 33/40 fp79, cô gái 27/40 fp92. Conclusion: every keyword-bias variant raises recall/F1 but creates many keyword-free phantom FPs (64-170 FP/h vs baseline 0) -> hotwords/initial_prompt are rejected for the reported final configuration; code path remains available.",
+      "justification": "Every keyword-bias variant raised dev recall/F1 but produced 64-170 keyword-free FP/h versus baseline 0, violating the pre-registered FP-not-worse gate; the measured effects held and bias was rejected for the final config.",
+      "consumed_by": [
+        "REPORT.md::2. Directions and trade-offs",
+        "REPORT.md::3. FACTS TO VERIFY (JOB 0 outcomes)",
+        "README.md::Commands"
+      ],
+      "evidence_path": "$AGENTOS_SCRATCH/job0_session3/facts_f6.json; eval/mission_f/REPORT.md"
+    },
+    {
+      "id": "F7",
+      "question": "Does denoise.py improve or harm ASR recall on the Opus dev subset?",
+      "verdict": "held",
+      "status": "measured_backend_blocked_proxy_no_gain",
+      "commands": [
+        "dependency check: $PY -c 'import df'; DeepFilterNetDenoiser().denoise(...); $PY -m pip install --dry-run deepfilternet; ON/OFF proxy: $PY $AGENTOS_SCRATCH/job0_session3/run_f7_proxy.py off|on (audio_whisper.denoise.apply_denoise enabled=False vs enabled=True with eval-side deterministic SpectralGateDenoiser n_fft=1024 hop=256 noise_percentile=20 strength=1.0 gain_floor=0.08; faster-whisper tiny CPU int8; same 210-clip dev subset 120 pos + 90 kw-free = 0.5 h)"
+      ],
+      "command": "dependency check: $PY -c 'import df'; DeepFilterNetDenoiser().denoise(...); $PY -m pip install --dry-run deepfilternet; ON/OFF proxy: $PY $AGENTOS_SCRATCH/job0_session3/run_f7_proxy.py off|on (audio_whisper.denoise.apply_denoise enabled=False vs enabled=True with eval-side deterministic SpectralGateDenoiser n_fft=1024 hop=256 noise_percentile=20 strength=1.0 gain_floor=0.08; faster-whisper tiny CPU int8; same 210-clip dev subset 120 pos + 90 kw-free = 0.5 h)",
+      "output": "Dependency: import df -> ModuleNotFoundError: No module named 'df'; DeepFilterNetDenoiser().denoise -> RuntimeError DeepFilterNet is not installed; pip install --dry-run deepfilternet fails because deepfilterlib==0.5.6 has no cp313 wheel and its sdist requires Rust/Cargo which is not installed (f7_dependency.log). apply_denoise(enabled=False) identity max_abs_diff=0.0. Proxy OFF: tp=6/120 fp=0 kwfree_fp=0 precision=1.0 recall=0.05 F1=0.095238 FP/h=0.0. Proxy ON: tp=6/120 fp=2 kwfree_fp=2 precision=0.75 recall=0.05 F1=0.09375 FP/h=4.0 (kwfree CI[0.0,10.0]); per-class cô gái 2/40 fp2; same recall, more FP. Denoise adds no recall gain and increases FP/hour on the dev subset; denoise remains OFF.",
+      "justification": "DeepFilterNet could not be installed; the public-API proxy ON/OFF via denoise.apply_denoise showed no recall gain and 4 FP/h vs 0, so the measured F7 result held and denoise stays OFF.",
+      "consumed_by": [
+        "REPORT.md::2. Directions and trade-offs",
+        "REPORT.md::3. FACTS TO VERIFY (JOB 0 outcomes)",
+        "README.md::Commands"
+      ],
+      "evidence_path": "$AGENTOS_SCRATCH/job0_session3/facts_f7.json; $AGENTOS_SCRATCH/job0_session3/f7_dependency.log; audio_whisper/denoise.py:7-43"
+    },
+    {
+      "id": "F8",
+      "question": "How many positives are needed for bootstrap CI half-width <= 0.05 and what is the target rule?",
+      "verdict": "held",
+      "status": "held",
+      "commands": [
+        "python: n=ceil(1.96^2*p*(1-p)/0.05^2) for p in [0.2,0.45]"
+      ],
+      "command": "python: n=ceil(1.96^2*p*(1-p)/0.05^2) for p in [0.2,0.45]",
+      "output": "p=0.2 -> n=246; p=0.45 -> n=381; chosen n_per_class=381, total positives >= 1143 for 3 targets; builder delivers 360 positive occurrences per split; target rule: held-out F1 gain >= max(0.05, 2*paired_bootstrap_SE) with paired 95% CI lower bound > 0 and keyword-free FP/hour <= baseline",
+      "justification": "The sample-size formula gives 246/381/1143 and Mission F delivered 360 positive target occurrences per split plus 0.5 h keyword-free audio per split; the pre-registered target rule was applied as stated, so F8 held.",
+      "consumed_by": [
+        "REPORT.md::3. FACTS TO VERIFY (JOB 0 outcomes)",
+        "README.md::Metrics and target rule"
+      ],
+      "evidence_path": "$AGENTOS_SCRATCH/job0_session3/facts_summary.txt"
+    }
+  ]
+}

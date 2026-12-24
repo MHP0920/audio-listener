@@ -1,0 +1,95 @@
+{
+  "algorithm": "sha256",
+  "base_lkg": "dc3de0e02be6017c68be194beb7f130cfcf2390b",
+  "authorized_changes": {
+    "audio_whisper/app.py": {
+      "base_sha256": "5c4e277246254d1e4252f2b5426e18c836c96493a295950cee0b09b3a20a2854",
+      "new_sha256": "2a92ffef0afa49c4eeb5350c9bb0ecae03e04c0e327ced93cc41f120fc95cea8",
+      "reason": "D1: permanent worker errors stop the session and transient errors keep running; the modal error dialog is deduplicated so a repeated/permanent failure cannot reopen it on every chunk.",
+      "evidence": "tests/test_d1_worker_errors.py::test_permanent_chunk_error_stops_worker_and_reports_once, test_transient_chunk_error_keeps_ui_listening_and_non_blocking, test_continuous_failing_chunks_show_at_most_one_dialog_and_stop_works (offscreen fake worker: QMessageBox.warning called <=1 time, Stop works)."
+    },
+    "audio_whisper/matcher.py": {
+      "base_sha256": "fc8167e5266d7bed21852c752eaa9d1e293d76834807b23c60e98bb4f06827d9",
+      "new_sha256": "c86d461cfba3af196d0030a2934877da11ff50775f3d3038d7574935995597ab",
+      "reason": "Mission F frozen-matcher Unicode defect: _VOWELS was ASCII-only, so NFC-recomposed precomposed Vietnamese vowel-quality letters left rhymes empty and bypassed the rhyme mismatch cap; now detect those vowels, reject empty-rhyme equality, and cap non-confusable onset mismatches to the grey zone. All other Mission E files are unchanged.",
+      "evidence": "eval/mission_f/REPORT.md held-out FPs: 'Công gái' scored 0.85 and 'Cô quái' 0.814286 vs keyword 'cô gái' at threshold 0.80; after the fix both are 0.79 and rejected."
+    },
+    "audio_whisper/cascade.py": {
+      "base_sha256": "3b2b11c52fb09fceb72dec2de215d0163e73fefee56270210cca185084f583ce",
+      "new_sha256": "989cbcceeb187e4df52abdfc59317dcb3871e7cd5542b876c9364e9871b0ed3a",
+      "reason": "Windows port: import resource is POSIX only",
+      "evidence": "with sys.modules['resource']=None, importing audio_whisper.cascade succeeds and cascade._current_rss_mb() returns None; tests/test_resource_optional.py."
+    },
+    "audio_whisper/denoise.py": {
+      "base_sha256": "51baf67e095b9e5a612d20f2d2a70f78e0830828ecad7cc4dd7c45c7eabda03a",
+      "new_sha256": "56891bd5fd729d9f72f5dada494e5a2ab7fa1d5498bcc52da73122629b96f91b",
+      "reason": "D2: add denoise_available() optional-import guard for DeepFilterNet (df) so the app disables denoise and never passes chunks to a missing library.",
+      "evidence": "tests/test_d2_denoise_availability.py::test_denoise_available_probe_sees_blocked_df, test_apply_denoise_skips_without_df, test_worker_never_sends_chunk_to_denoiser_without_df (df import blocked)."
+    },
+    "audio_whisper/diagnose.py": {
+      "base_sha256": "0e5cca4b32f00ebddac96fb0a1debfdc143c21afa49c22fcbb317fb8242c8850",
+      "new_sha256": "cdefb65dd5d688bd16a4d02838f8fcf20538a8d008b0b1324b40add5edf65bce",
+      "reason": "Windows port: import resource is POSIX only",
+      "evidence": "with sys.modules['resource']=None, importing audio_whisper.diagnose succeeds and diagnose._rss_mb() returns None; tests/test_resource_optional.py."
+    },
+    "eval/mission_e/run_eval.py": {
+      "base_sha256": "82b01d2b6727d25f60444ce771854aab7c84521845b9aa3f79f867117beeec79",
+      "new_sha256": "5a35d6b07bd3e3f2cc700f37c70b048c038519e8f940640a73be2b9790723367",
+      "reason": "Windows port: import resource is POSIX only",
+      "evidence": "with sys.modules['resource']=None, loading eval/mission_e/run_eval.py succeeds and run_eval._rss_mb() returns None; covered by tests/test_resource_optional.py::test_run_eval_imports_without_resource."
+    },
+    "audio_whisper/gpu_setup.py": {
+      "base_sha256": "c92b4f9ed88e930c0bdb77555543008e0a255aab9fb898a3ecb0c7bebbf9e79a",
+      "new_sha256": "691cd900aad12e822ef4c58550b573367c3bdca62494528c743ad9b64e880307",
+      "reason": "D3: frozen-aware NVIDIA DLL discovery scanning sys._MEIPASS and the executable directory instead of importlib find_spec only, plus a missing-DLL error naming the searched directories and remediation.",
+      "evidence": "tests/test_d3_gpu_libs.py::test_discover_frozen_windows_dlls_beside_exe_and_meipass, test_discover_frozen_linux_shared_objects_beside_exe, test_missing_dll_error_names_searched_dirs_and_remedies."
+    },
+    "audio_whisper/gui.py": {
+      "base_sha256": "1c854db796ea098acd624d08118e3ace9320cee126dc3dfae794152f94102ee4",
+      "new_sha256": "72e5f55cf018083d08f5bd31d17a1270bfadad101e0e83f8d369fa89a28ad3eb",
+      "reason": "D1/D2/D3/D5/D6: stop the worker on permanent errors with consistent Start/Stop state and non-blocking transient errors, lock denoise when df is missing, offer a one-time CPU fallback for missing CUDA DLLs, show keyword match kind and matched/total syllables for partial matches, and include device/model/compute type/source count in the running-behind message.",
+      "evidence": "tests/test_d1_worker_errors.py, tests/test_d2_denoise_availability.py, tests/test_d3_gpu_libs.py::test_gui_offers_cpu_fallback_once_for_missing_dll, tests/test_d5_partial_display.py, tests/test_d6_lag_diagnosis.py::test_running_behind_message_includes_device_model_compute_and_sources."
+    }
+  },
+  "files": {
+    "audio_whisper/__init__.py": "37c4c450c184ec2efdf3d2cdf916dd6821a29dea0ac39b5a9c75e17886442bce",
+    "audio_whisper/acoustic_kws.py": "abe81cd6e8c64cf89bbd2e112392a3e1116e342e43e530962df672a566fe6477",
+    "audio_whisper/alerter.py": "21841f27264ec414741e3360cd460128c90a2e2641398f0fe54ca3247d3cd99b",
+    "audio_whisper/aliases.py": "737a116329daf5ad148e624c6a93f518e3e72a5dbee68541576af3f1bc90c621",
+    "audio_whisper/app.py": "2a92ffef0afa49c4eeb5350c9bb0ecae03e04c0e327ced93cc41f120fc95cea8",
+    "audio_whisper/assets/__init__.py": "9d86c30e137c9eee0e679e11a35f1fd5cf7b7b6785326229e76d2f1c3a3fe51b",
+    "audio_whisper/assets/bell.wav": "350306f55afb2baab030a35a0b76e52ebd18ad7c887d50e3eeff522437d936e8",
+    "audio_whisper/audio.py": "9bfdc82b0ee43fbb19102aa1406ac71ebf2dcdc7fd910be19463fdf88eb5b50b",
+    "audio_whisper/audio_capture.py": "b91dad941c864f848c7c0772cd4097c075fb536f632c5c25d9c5dd8ee7c6c024",
+    "audio_whisper/calibration.py": "c293a1ee746b29b11769cc33aee4f4d0664cdc7281d505f907fd4ef5e3e2b4e8",
+    "audio_whisper/capture_pipeline.py": "576b5fa55f0a41b27b8a4b193d13b4f51bf44fc06c6c1d2d5a34f122167403d9",
+    "audio_whisper/cascade.py": "989cbcceeb187e4df52abdfc59317dcb3871e7cd5542b876c9364e9871b0ed3a",
+    "audio_whisper/denoise.py": "56891bd5fd729d9f72f5dada494e5a2ab7fa1d5498bcc52da73122629b96f91b",
+    "audio_whisper/diagnose.py": "cdefb65dd5d688bd16a4d02838f8fcf20538a8d008b0b1324b40add5edf65bce",
+    "audio_whisper/discord_notify.py": "a857362af656af45afd5d16a7b88c03a1be55e464da27bd6cd212d7979f4ccb7",
+    "audio_whisper/engines.py": "8e5fd70c59120f149d5f4e7e2863a4c8c87904ed72746c11432b68e921b7c64e",
+    "audio_whisper/feature_flags.py": "668b61766ce6de7afba42f27d0ec8cf30f4788092f5573a5689399c9bfcb6f20",
+    "audio_whisper/feedback.py": "7ddd0e9888bb542f80b5a9dd47cfa53387c642bda628e1ab36bde42c89a67d8e",
+    "audio_whisper/gpu_setup.py": "691cd900aad12e822ef4c58550b573367c3bdca62494528c743ad9b64e880307",
+    "audio_whisper/gui.py": "72e5f55cf018083d08f5bd31d17a1270bfadad101e0e83f8d369fa89a28ad3eb",
+    "audio_whisper/matcher.py": "c86d461cfba3af196d0030a2934877da11ff50775f3d3038d7574935995597ab",
+    "audio_whisper/models.py": "dcc6afae5317648c7aab9f70d363e77c76bb3c3081c22bf133c582c1bacc0532",
+    "audio_whisper/multihyp.py": "ec8e2c48a5d543b19b4862c366b5bd12b208b3f84cc8e54fc85ed751cbaaad5b",
+    "audio_whisper/presets.py": "6082b570bb2eb52f7c10deb4c9ea53b69e89e2e21baa4ff4d7156d64d910cea4",
+    "audio_whisper/runtime.py": "c60773354382c957c60fdf6c8aa12738483306474988156163ad10cb03acd66d",
+    "audio_whisper/state.py": "91fa032f2109d5289c8925c0ae8c5e42f9531ce25aab3f5770719db651ccdc0d",
+    "audio_whisper/stats.py": "3e8f7360ff8474fe5084ad4b9ac518adb631b134977a828ed48da99a1aa0d9bf",
+    "audio_whisper/streaming.py": "0cb029f7199f8fae0474068c23911dfdb7c1b80a45ed9a350b5199ce1622d2f8",
+    "audio_whisper/transcriber.py": "175f320aec3a9ed93a3b1970b0cbcc3cc7a1a62f8e0afa994e763efa7bc27e60",
+    "audio_whisper/two_streams.py": "2bde32d446489a49f8286d7a2b16a1f2d45daee89a1d5b7292e28c72fe4f5ea2",
+    "audio_whisper/verify_stt.py": "58c563d58f0af53bdc606c6174a3c5e7bd7a595cafabeb757a1780a21040f9af",
+    "audio_whisper/virtual_audio.py": "7b649f3a230f9c306afbce993b5978cbbce8949bda421fc39058521d08fa1e62",
+    "eval/mission_e/README.md": "48019d948c616c82cd3877ca0a917e90fbc3c943e3963a836a382c534baa2fd5",
+    "eval/mission_e/generate_dataset.py": "6e6eabf0be069864bd31743fc9395e03f81d5d95fcfe61397d70d4fd0567b467",
+    "eval/mission_e/results/alias_generation.json": "ee8606b246d1f68fe26bf79291467ef9957b7175b1b7f621d1236af27cd79781",
+    "eval/mission_e/results/baseline_D.json": "4ba2846cc550e82ddb93974d9ba78e945334d98c2fe9a5256cbeff59fe029319",
+    "eval/mission_e/results/baseline_vs_new.json": "91346fe7512da4200d67ffa0cd276d01a8dfad2a0dbe408b80c48c60fed068b7",
+    "eval/mission_e/results/learned_costs.json": "f81a3641c70c9f431187cc7fcb0d50fbce1e6b83cac8cbcda688c58bd075600e",
+    "eval/mission_e/run_eval.py": "5a35d6b07bd3e3f2cc700f37c70b048c038519e8f940640a73be2b9790723367"
+  }
+}

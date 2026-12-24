@@ -1,0 +1,59 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "audio-whisper"
+version = "2.0.0"
+description = "Offline-capable Vietnamese system-audio transcription and keyword alerts"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "audio-whisper contributors" }]
+license = { text = "GPL-3.0-or-later" }
+keywords = ["whisper", "vietnamese", "speech-to-text", "accessibility", "loopback"]
+classifiers = [
+  "Environment :: X11 Applications :: Qt",
+  "Operating System :: POSIX :: Linux",
+  "Operating System :: Microsoft :: Windows",
+  "Programming Language :: Python :: 3",
+  "Topic :: Multimedia :: Sound/Audio :: Speech",
+]
+dependencies = [
+  "PyQt6>=6.7,<7",
+  "faster-whisper>=1.1.0,<2",
+  "numpy>=1.26,<3",
+  "sounddevice>=0.4.6",
+  "rapidfuzz>=3.6",
+  "plyer>=2.1.0",
+  "pulsectl>=24.1.0; sys_platform == 'linux'",
+  "soundcard>=0.4.4; sys_platform == 'win32'",
+  "PyAudioWPatch>=0.2.12.6; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+# The Statistics tab uses matplotlib when available and falls back to a
+# label otherwise, so charts stay optional (never a hard install dependency).
+charts = ["matplotlib>=3.8,<4"]
+models = ["huggingface_hub>=0.23", "tqdm>=4.66"]
+keyring = ["keyring>=24"]
+dev = ["pytest>=8.0", "build>=1.2"]
+
+[project.gui-scripts]
+audio-whisper = "audio_whisper.app:main"
+
+[project.scripts]
+audio-whisper-models = "audio_whisper.models:main"
+
+[project.urls]
+Homepage = "https://example.invalid/audio-whisper"
+
+[tool.setuptools]
+packages = ["audio_whisper", "audio_whisper.assets"]
+include-package-data = true
+
+[tool.setuptools.package-data]
+audio_whisper = ["assets/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

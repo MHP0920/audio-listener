@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>audio-whisper — Hướng dẫn sử dụng tiếng Việt</title>
+<style>
+body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; line-height: 1.65; color: #1f2933; background: #fafafa; }
+h1 { color: #0b5394; } h2 { margin-top: 2rem; border-bottom: 1px solid #d9e2ec; padding-bottom: .3rem; }
+code, pre { background: #eef2f7; padding: .1rem .3rem; border-radius: 4px; }
+code { overflow-wrap:anywhere; white-space:pre-wrap; max-width:100%; }
+pre { padding: .8rem; overflow-x: auto; max-width:100%; }
+pre code { display: block; padding: 0; overflow-wrap:anywhere; white-space:pre-wrap; max-width:100%; }
+a { color: #0b5394; }
+img { max-width: 100%; height: auto; border: 1px solid #d9e2ec; border-radius: 6px; }
+figure { margin: 1rem 0; }
+figcaption { color: #52606d; font-size: .9rem; }
+.warn { background: #fff4e5; border-left: 4px solid #f0ad4e; padding: .8rem 1rem; }
+nav { background: #eef6ff; border: 1px solid #cfe2ff; border-radius: 8px; padding: .8rem 1rem; }
+nav a { text-decoration: none; }
+</style>
+</head>
+<body>
+<nav><strong>Mục lục nhanh:</strong> <a href="#hinh-anh">Hình ảnh giao diện</a> · <a href="#cai-dat">1. Cài đặt</a> · <a href="#su-dung">2. Sử dụng cơ bản</a> · <a href="#discord-webhook">3. Discord webhook</a> · <a href="#khoa-api">4. Khóa API và dịch vụ bên thứ ba (tùy chọn)</a> · <a href="#quyen-rieng-tu">5. Quyền riêng tư và dữ liệu trên máy</a> · <a href="#chan-doan">6. Chẩn đoán 2 phút</a> · <a href="#xu-ly-su-co">7. Xử lý sự cố</a> · <a href="#trang-thai-kiem-chung">8. Trạng thái kiểm chứng</a></nav>
+<h1>audio-whisper — Hướng dẫn sử dụng</h1>
+<p>Ứng dụng nghe âm thanh trên máy (mặc định là âm thanh hệ thống/loopback, micrô tắt sẵn), ghi lại lời nói cục bộ bằng faster-whisper (tiếng Việt là mặc định) và báo khi nghe thấy tên riêng hoặc từ khóa của bạn.</p>
+<p class="warn"><strong>Lưu ý quan trọng:</strong> không có cách nào bảo đảm bắt được mọi tên/từ khóa trong tiếng ồn. Hiệu quả phụ thuộc âm thanh, mô hình, ngưỡng và cách bạn thêm biến thể tên.</p>
+<h2 id="hinh-anh">Hình ảnh giao diện</h2>
+<figure><img src="img/main_window.png" alt="Cửa sổ chính audio-whisper với ô từ khóa, bảng khớp và các nút Correct / Incorrect"><figcaption>Cửa sổ chính audio-whisper với ô từ khóa, bảng khớp và các nút Correct / Incorrect</figcaption></figure>
+<figure><img src="img/matches_feedback.png" alt="Các kết quả khớp có nhãn nguồn loopback/mic và nút phản hồi Correct / Incorrect"><figcaption>Các kết quả khớp có nhãn nguồn loopback/mic và nút phản hồi Correct / Incorrect</figcaption></figure>
+<figure><img src="img/alias_review.png" alt="Hộp thoại duyệt alias đề xuất từ phản hồi Correct"><figcaption>Hộp thoại duyệt alias đề xuất từ phản hồi Correct</figcaption></figure>
+<p>Ba ảnh trên được sinh lại tự động bằng lệnh sau (offscreen, không tải mô</p>
+<p>hình, không mạng, không khóa, không webhook; ghi ra thư mục tạm rồi copy 3 PNG</p>
+<p>vào <code>docs/site/img/</code>):</p>
+<pre><code>python3 scripts/capture_doc_screenshots.py --output-dir /tmp/anh-minh-hoa</code></pre>
+<p>Các ví dụ khớp mức <strong>xác nhận</strong> trong ảnh chỉ dùng tên đầy đủ hoặc nghe nhầm</p>
+<p>nhỏ cả cụm (ví dụ <code>Nguyễn Wan An</code> trên <code>Nguyễn Văn An</code>, <code>thiêu văng bóng em</code></p>
+<p>trên <code>thiếu vắng bóng em</code>); không dùng khớp một phần (ví dụ <code>quốc tài</code> trên</p>
+<p><code>Cao Minh Quốc Thái</code>) làm ví dụ mức xác nhận.</p>
+<h2 id="cai-dat">1. Cài đặt</h2>
+<h3>Linux</h3>
+<ul>
+<li>Cài Python 3.10–3.13 và các gói âm thanh: <code>sudo apt install python3 python3-venv python3-pip pulseaudio-utils libportaudio2 libpulse0 libegl1 libxkbcommon-x11-0 libgl1 libdbus-1-3 libfontconfig1</code>.</li>
+<li>Tạo môi trường ảo: <code>python3 -m venv .venv &amp;&amp; . .venv/bin/activate</code>.</li>
+<li>Cài ứng dụng: <code>pip install -r requirements.txt</code> (hoặc <code>pip install -e &quot;.[models,keyring]&quot;</code>).</li>
+<li>Chạy: <code>audio-whisper</code> hoặc <code>python3 -m audio_whisper.app</code>.</li>
+</ul>
+<h3>Windows</h3>
+<ul>
+<li>Cài Python 64-bit 3.10–3.13 từ python.org và bật “Add Python to PATH”.</li>
+<li>Mở PowerShell tại thư mục ứng dụng: <code>py -3 -m venv .venv</code>, <code>.\.venv\Scripts\Activate.ps1</code>.</li>
+<li>Cài đặt: <code>py -3 -m pip install -r requirements.txt</code>.</li>
+<li>Chạy <code>audio-whisper</code> hoặc <code>python -m audio_whisper.app</code>. Giao diện Windows và GPU chưa được kiểm chứng trực tiếp trên máy này (<strong>NOT_LIVE_VERIFIED</strong>).</li>
+</ul>
+<h2 id="su-dung">2. Sử dụng cơ bản</h2>
+<ul>
+<li>Nguồn âm thanh mặc định là <strong>loopback</strong> (âm thanh hệ thống); <strong>micrô tắt mặc định</strong>, chỉ bật khi cần.</li>
+<li>Chọn mô hình và thiết bị CPU/GPU trong Cài đặt. CPU dùng int8; GPU cần driver CUDA 12 và runtime <code>requirements-gpu.txt</code>.</li>
+<li>Nhập tên/từ khóa trong ô Từ khóa. Có thể thêm biến thể bằng cú pháp <code>Cao Minh Quốc Thái | alias: anh Tèo; Thái | partial=2</code>.</li>
+<li>Ngưỡng mặc định 80%. Kết quả có 3 mức: <strong>xác nhận</strong>, <strong>có thể</strong>, <strong>bỏ qua</strong>.</li>
+<li>Khi khớp mức xác nhận: chuông kêu tối đa 3 lần, có nút Dừng/Tắt tiếng, ghi thống kê và có thể gửi Discord.</li>
+<li>Nút <strong>đúng/sai</strong> cho mỗi kết quả (nếu bật) lưu cục bộ để tự điều chỉnh ngưỡng theo từng tên và duyệt alias; dữ liệu nằm trên máy, không gửi đi đâu.</li>
+</ul>
+<h2 id="discord-webhook">3. Discord webhook</h2>
+<ul>
+<li>Mở Cài đặt, dán URL webhook Discord vào ô Discord, bấm <strong>Áp dụng webhook</strong> rồi <strong>Gửi thử</strong>.</li>
+<li>Webhook có thể gửi tên, câu khớp, thời gian Việt Nam (UTC+7) và điểm từng nguồn; tệp WAV đính kèm là tùy chọn.</li>
+<li><strong>Cảnh báo quyền riêng tư:</strong> ai có quyền xem kênh Discord đó đều thấy nội dung. Không dùng webhook công khai cho cuộc họp riêng tư.</li>
+<li>Giới hạn Discord khoảng 5 yêu cầu / 2 giây; ứng dụng tự chờ khi gặp mã 429. Không có webhook thật nào được dùng trong kiểm thử.</li>
+</ul>
+<h2 id="khoa-api">4. Khóa API và dịch vụ bên thứ ba (tùy chọn)</h2>
+<ul>
+<li>STT bên thứ ba (Groq, Google, Azure) <strong>tắt mặc định</strong> và chỉ chạy khi bạn bật đồng ý, nhập khóa và bật nhà cung cấp.</li>
+<li>Khóa được che trong log/giao diện và lưu trong keyring hệ điều hành hoặc tệp quyền 0600. Không chia sẻ khóa, không dán khóa vào ảnh chụp màn hình.</li>
+<li><strong>Cảnh báo quyền riêng tư:</strong> khi bật, một đoạn âm thanh quanh chỗ khớp được gửi lên dịch vụ đó. Hãy đọc chính sách của nhà cung cấp trước khi dùng.</li>
+<li>Có hạn mức miễn phí; ứng dụng tự dừng ở 90% hạn mức đã khai báo. Không vượt hạn mức để tránh phát sinh chi phí.</li>
+<li>Trong môi trường kiểm thử, các nhà cung cấp được giả lập; không có khóa thật và không tiêu tiền.</li>
+</ul>
+<h2 id="quyen-rieng-tu">5. Quyền riêng tư và dữ liệu trên máy</h2>
+<ul>
+<li>Ứng dụng ghi âm âm thanh hệ thống có thể chứa thông tin cá nhân, mật khẩu, cuộc họp. Chỉ bật khi bạn được phép ghi âm.</li>
+<li>Bản ghi bằng chứng và âm thanh thô nằm trong thư mục dữ liệu trên máy; hãy xóa khi không cần và không đưa lên nơi công khai.</li>
+<li>Mặc định mọi xử lý chạy cục bộ; không có telemetry. Chỉ gửi ra ngoài khi bạn bật Discord webhook hoặc STT bên thứ ba.</li>
+</ul>
+<h2 id="chan-doan">6. Chẩn đoán 2 phút</h2>
+<p>Chạy lệnh sau, đọc vài tên khi được nhắc, rồi xem báo cáo số liệu:</p>
+<pre><code>python3 -m audio_whisper.diagnose --duration 120 --names &quot;Cao Minh Quốc Thái,đường phố&quot;</code></pre>
+<p>Báo cáo gồm thời lượng ghi, RMS/đỉnh dBFS, SNR ước lượng, tỷ lệ im lặng, số khớp theo từng tên, RTF, RAM. Đây chỉ là số đo cho lần ghi đó, không phải cam kết “luôn bắt được”.</p>
+<h2 id="xu-ly-su-co">7. Xử lý sự cố</h2>
+<ul>
+<li><strong>Không có âm thanh / không nghe thấy gì:</strong> kiểm tra thiết bị đầu ra đang phát, chọn đúng monitor source trong <code>pavucontrol</code> (Linux), kiểm tra cáp/Cổng WASAPI (Windows).</li>
+<li><strong>Không khớp tên:</strong> thêm alias cho tên (ví dụ tên gọi tắt), kiểm tra dấu tiếng Việt, thử tăng/giảm ngưỡng cẩn thận vì giảm ngưỡng dễ báo nhầm hơn; dùng nút đúng/sai để điều chỉnh.</li>
+<li><strong>Báo nhầm nhiều:</strong> tăng ngưỡng hoặc dùng mức “xác nhận”; dùng mục “có thể” để xem trước mà không kêu chuông.</li>
+<li><strong>GPU lỗi:</strong> chọn CPU (int8), cài <code>pip install -r requirements-gpu.txt</code>, cập nhật driver; xem hộp thoại Kiểm tra GPU.</li>
+<li><strong>Discord không gửi:</strong> kiểm tra URL webhook, kết nối mạng, chờ khi bị giới hạn 429; bấm Gửi thử.</li>
+<li><strong>Chậm:</strong> chọn mô hình tiny/base hoặc tắt lọc VAD/giảm số luồng; xem RTF trong báo cáo chẩn đoán.</li>
+<li><strong>Mô hình chưa tải:</strong> chọn mô hình đã cài hoặc dùng nút tải trong ứng dụng; CI kiểm thử không tải trọng số thật.</li>
+</ul>
+<h2 id="trang-thai-kiem-chung">8. Trạng thái kiểm chứng</h2>
+<ul>
+<li>Windows, GPU (CUDA), Zoom thật, Discord thật và nhà cung cấp STT thật: <strong>NOT_LIVE_VERIFIED</strong>.</li>
+<li>Các số liệu thực nghiệm Mission E nằm trong <a href="../REPORT_v6.md">báo cáo Mission E</a>: có mục MEASURED và NOT MEASURED; các phương pháp không vượt baseline bị để <strong>OFF</strong>.</li>
+<li>Không có tuyên bố “luôn bắt được” giọng nói trong môi trường ồn.</li>
+</ul>
+<footer><p><small>audio-whisper — tài liệu tiếng Việt cho người dùng không chuyên. Windows/GPU/Zoom/nhà cung cấp thật: NOT_LIVE_VERIFIED.</small></p></footer>
+</body>
+</html>

@@ -1,0 +1,62 @@
+name: Mission E standalone build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  HF_HUB_OFFLINE: "1"
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  linux-standalone:
+    name: Linux standalone (PyInstaller + smoke test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install audio runtime libraries (headless)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pulseaudio-utils libportaudio2 libgl1 libegl1 \
+            libxkbcommon-x11-0 libdbus-1-3 libfontconfig1
+      - name: Build standalone folder in scratch
+        env:
+          STANDALONE_BUILD_DIR: ${{ runner.temp }}/standalone-linux
+        run: bash packaging/standalone/build_linux.sh
+      - name: Record size and model-bundling policy
+        env:
+          STANDALONE_BUILD_DIR: ${{ runner.temp }}/standalone-linux
+        run: |
+          du -sh "$STANDALONE_BUILD_DIR/dist/audio-whisper-standalone"
+          test -z "$(find "$STANDALONE_BUILD_DIR/dist" -name model.bin -print -quit)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audio-whisper-linux-standalone
+          path: ${{ runner.temp }}/standalone-linux/dist/audio-whisper-standalone/**
+
+  windows-standalone:
+    name: Windows standalone (NOT_LIVE_VERIFIED)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Build standalone folder (PyInstaller)
+        shell: pwsh
+        env:
+          STANDALONE_BUILD_DIR: ${{ runner.temp }}\standalone-windows
+        run: ./packaging/standalone/build_windows.ps1
+      - name: Note verification status
+        shell: pwsh
+        run: echo "Windows standalone is NOT_LIVE_VERIFIED; no Windows hardware/GPU/Zoom test was run."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audio-whisper-windows-standalone-NOT_LIVE_VERIFIED
+          path: ${{ runner.temp }}/standalone-windows/dist/audio-whisper-standalone/**

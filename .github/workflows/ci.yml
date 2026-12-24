@@ -1,0 +1,106 @@
+name: audio-whisper v2 CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  # Tests use fakes and never need real API keys or a real model download.
+  HF_HUB_OFFLINE: "1"
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  linux:
+    name: Linux tests + wheel/sdist
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install audio libraries (headless)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pulseaudio-utils libportaudio2 libgl1 \
+            libegl1 libxkbcommon-x11-0 libdbus-1-3 libfontconfig1
+      - name: Install package + test tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,models,keyring]"
+      - name: Offscreen test suite
+        env:
+          QT_QPA_PLATFORM: offscreen
+          AUDIO_WHISPER_MODELS: ${{ runner.temp }}/models
+          XDG_CONFIG_HOME: ${{ runner.temp }}/config
+        run: python -m pytest -q
+      - name: Benchmark --help must work
+        run: python scripts/benchmark.py --help
+      - name: Build sdist and wheel
+        run: python -m build
+      - name: Verify wheel contents (no bundled model weights)
+        run: |
+          python - <<'PY'
+          import glob, zipfile
+          wheel = sorted(glob.glob("dist/*.whl"))[-1]
+          with zipfile.ZipFile(wheel) as archive:
+              names = archive.namelist()
+          assert not any(name.endswith("model.bin") for name in names)
+          assert any(name.endswith("assets/bell.wav") for name in names)
+          assert any("audio_whisper/engines.py" in name for name in names)
+          print("wheel OK:", wheel)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audio-whisper-linux-dist
+          path: dist/*
+
+  linux-deb-recipe:
+    name: Linux .deb recipe (optional model bundle)
+    runs-on: ubuntu-latest
+    needs: linux
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev fakeroot
+          python -m pip install --upgrade pip build
+      - name: Build .deb without model weights (wheel stays small)
+        run: ./packaging/linux/build_deb.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audio-whisper-deb
+          path: packaging/build/*.deb
+
+  windows:
+    name: Windows tests + PyInstaller (NOT_LIVE_VERIFIED)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install package + PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,models,keyring]" pyinstaller
+      - name: Offscreen test suite (mocked APIs only)
+        env:
+          QT_QPA_PLATFORM: offscreen
+          AUDIO_WHISPER_MODELS: ${{ runner.temp }}\models
+        run: python -m pytest -q
+      - name: Build portable folder
+        run: ./packaging/windows/build.ps1
+        shell: pwsh
+      - name: Note verification status
+        run: echo "Windows build is NOT_LIVE_VERIFIED; no real hardware/API test was run."
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audio-whisper-windows-portable-NOT_LIVE_VERIFIED
+          path: packaging/build/pyinstaller/dist/audio-whisper/**

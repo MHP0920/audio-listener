@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=audio-whisper
+GenericName=Vietnamese speech alerts
+Comment=Listen to system audio, transcribe offline, alert on keywords
+Exec=audio-whisper
+TryExec=audio-whisper
+Icon=audio-whisper
+Terminal=false
+Categories=Utility;AudioVideo;Accessibility;
+Keywords=whisper;speech;vietnamese;transcription;accessibility;
+StartupNotify=true
+X-GNOME-UsesNotifications=true

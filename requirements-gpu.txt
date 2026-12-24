@@ -1,0 +1,14 @@
+# Optional NVIDIA CUDA 12 / cuDNN 9 runtime for faster-whisper + ctranslate2.
+#
+# Install only when you want GPU transcription:
+#     pip install -r requirements-gpu.txt
+#
+# This is a large download (~1.3 GB installed, more while downloading).
+# It matches ctranslate2 >= 4.5 (CUDA 12 + cuDNN 9).  CPU-only installs must
+# keep using requirements.txt unchanged.
+#
+# Generic pip wheels work on Linux and Windows.  audio-whisper finds them via
+# the nvidia namespace package and preloads them before loading the model, so
+# no manual LD_LIBRARY_PATH / PATH setup is required.
+nvidia-cublas-cu12>=12.3,<13
+nvidia-cudnn-cu12==9.*
